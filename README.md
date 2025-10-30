@@ -1,6 +1,6 @@
 # 🏥 Migration de données CSV vers MongoDB
 
-> Automatisation de l'import de données médicales depuis un fichier CSV vers une base de données MongoDB avec vérification d'intégrité.
+> Automatisation de l'import de données médicales depuis un fichier CSV vers une base de données MongoDB avec vérification d'intégrité et journalisation.
 
 ---
 
@@ -31,16 +31,22 @@ Ce projet permet de migrer automatiquement des données tabulaires depuis un fic
 ---
 
 ## 📁 Architecture du projet
-
 ```
-├── healthcare_dataset.csv      # Fichier source de données
-├── import_csv.py               # Script principal d'import
-├── test_integrite.py           # Script de vérification d'intégrité
-├── requirements.txt            # Dépendances Python
-├── tests/                      # Tests unitaires (pytest)
-├── logs/                       # Fichiers de logs (généré automatiquement)
-│   └── import_log.log
-└── README.md
+projet/
+├── README.md
+├── config/
+│   └── requirements.txt                    # Dépendances Python
+├── data/
+│   └── healthcare_dataset.csv              # Fichier source de données
+├── logs/                                   # Fichiers de logs (généré automatiquement)
+│   ├── import_log.log
+│   └── test_log.log
+├── scripts/
+│   ├── script_transfert_datas.py           # Script de transfert dats vers une base MongoDB
+│   └── run.sh                              # Exécution depuis n'importe où 
+└── tests/
+    ├── test_integrite.py                   # (ex test_integrite.py renommé)
+    └── test_unit.py                        # Tests unitaires (pytest)
 ```
 
 ---
@@ -51,7 +57,7 @@ Avant de commencer, assurez-vous d'avoir :
 
 | Composant | Version minimale | Notes |
 |-----------|------------------|-------|
-| **MongoDB** | 4.0+ | Local ou MongoDB Atlas |
+| **MongoDB** | 4.0+ | Local |
 | **Python** | 3.11+ | Avec pip installé |
 | **Environnement virtuel** | - | `venv` ou `conda` recommandé |
 
@@ -104,7 +110,7 @@ pip install -r requirements.txt
 ### Étape 1 : Import du CSV vers MongoDB
 
 ```bash
-python import_csv.py
+python script_transfert_datas.py
 ```
 
 **Résultat attendu :**
@@ -114,14 +120,14 @@ python import_csv.py
 1  Jane   32  Female          O-              Asthma  ...
 ...
 
-✓ 1000 documents insérés avec succès.
+✓ 55500 documents insérés avec succès.
 ```
 
 Le script effectue automatiquement :
 - La connexion à MongoDB (`localhost:27017`)
 - La lecture du fichier CSV
 - L'insertion des données dans `DonneesMedicales.donnees_csv`
-- La génération de logs détaillés
+- La génération de logs détaillés dans `logs/import_log.log`
 
 ---
 
@@ -141,14 +147,14 @@ python test_integrite.py
 **Sortie exemple :**
 ```
 📊 Analyse du CSV
-├─ Lignes : 1000
+├─ Lignes : 55000
 ├─ Colonnes : 15
 ├─ Doublons : 0
 └─ Valeurs manquantes : 2
 
 🔍 Comparaison CSV ↔ MongoDB
-├─ CSV : 1000 lignes
-├─ MongoDB : 1000 documents
+├─ CSV : 55000 lignes
+├─ MongoDB : 55000 documents
 └─ ✅ Intégrité validée
 ```
 
@@ -173,66 +179,60 @@ pytest -v
 ### Architecture logique
 
 ```
-┌─────────────────────┐
-│  healthcare.csv     │
-│  (Source)           │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  pandas.read_csv()  │
-│  Validation         │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  df.to_dict()       │
-│  Transformation     │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  PyMongo            │
-│  insert_many()      │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  MongoDB            │
-│  DonneesMedicales   │
-│  .donnees_csv       │
-└─────────────────────┘
+                                ┌─────────────────────┐
+                                │  healthcare.csv     │
+                                │  (Source)           │
+                                └──────────┬──────────┘
+                                           │
+                                           ▼
+                                ┌─────────────────────┐
+                                │  pandas.read_csv()  │
+                                │  Validation         │
+                                └──────────┬──────────┘
+                                           │
+                                           ▼
+                                ┌─────────────────────┐
+                                │  df.to_dict()       │
+                                │  Transformation     │
+                                └──────────┬──────────┘
+                                           │
+                                           ▼
+                                ┌─────────────────────┐
+                                │  PyMongo            │
+                                │  insert_many()      │
+                                └──────────┬──────────┘
+                                           │
+                                           ▼
+                                ┌─────────────────────┐
+                                │  MongoDB            │
+                                │  DonneesMedicales   │
+                                │  .donnees_csv       │
+                                └─────────────────────┘
 ```
 
-### Détails du script `import_csv.py`
+### Détails du script `script_transfert_datas.py`
 
 ```python
 # 1. Configuration du logging
 # Crée automatiquement le dossier logs/ et configure les traces
 
 # 2. Connexion MongoDB
-client = MongoClient("mongodb://localhost:27017")
-db = client["DonneesMedicales"]
-collection = db["donnees_csv"]
+    client = MongoClient("mongodb://localhost:27017")
+    db = client["DonneesMedicales"]
+    collection = db["donnees_csv"]
 
 # 3. Lecture du CSV
-df = pd.read_csv("healthcare_dataset.csv")
-# → Pandas charge toutes les données en mémoire
+    df = pd.read_csv("healthcare_dataset.csv")
 
 # 4. Transformation
-data_dict = df.to_dict("records")
-# → Convertit chaque ligne en dictionnaire Python
-# → Exemple : [{"Name": "John", "Age": 45, ...}, {...}]
+    data_dict = df.to_dict("records")
 
 # 5. Insertion MongoDB
-collection.insert_many(data_dict)
-# → Insère tous les documents en une seule opération
-# → MongoDB génère automatiquement les _id
+    collection.insert_many(data_dict)
 
 # 6. Gestion des erreurs et fermeture
-# → Utilise try/except/finally pour garantir la fermeture propre
-```
-
+    client.close()
+    
 ### Système de logging
 
 Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
@@ -244,7 +244,6 @@ Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
 2025-10-30 14:23:03 - INFO - 1000 documents insérés avec succès.
 2025-10-30 14:23:03 - INFO - Connexion MongoDB fermée.
 ```
-
 ---
 
 ## ✅ Tests et validation
@@ -275,10 +274,10 @@ Effectue une analyse complète :
 | Technologie | Usage | Version |
 |-------------|-------|---------|
 | **Python** | Langage principal | 3.11+ |
-| **pandas** | Manipulation de données CSV | Latest |
-| **PyMongo** | Driver MongoDB pour Python | Latest |
+| **pandas** | Manipulation de données CSV | 2.2.3 |
+| **PyMongo** | Driver MongoDB pour Python | 4.15.3 |
 | **MongoDB** | Base de données NoSQL | 4.0+ |
-| **pytest** | Framework de tests unitaires | Latest |
+| **pytest** | Framework de tests unitaires | 8.15.3 |
 | **logging** | Traçabilité et debugging | Built-in |
 
 ---
@@ -293,8 +292,8 @@ Effectue une analyse complète :
 
 ## 📄 Licence
 
-Ce projet est à usage éducatif et de démonstration.
+Ce projet rentre dans le cadre de ma formation Data Engineer chez Openclassrooms.
 
 ---
 
-**Développé avec ❤️ pour l'automatisation de la migration de données médicales**
+**Développé par Abd Selam M'BODJ**

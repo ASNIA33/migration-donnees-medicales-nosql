@@ -12,3 +12,11 @@
 2025-10-30 01:24:43,201 - INFO - Connexion MongoDB fermée.
 2025-10-30 01:24:43,201 - INFO - === Fin du test ===
 
+2025-10-30 15:19:40,847 - INFO - === Début test d'intégrité ===
+2025-10-30 15:19:40,848 - ERROR - Erreur test intégrité: cannot access local variable 'pd' where it is not associated with a value
+2025-10-30 15:19:40,848 - INFO - === Fin test ===
+2025-10-30 15:21:47,114 - INFO - === Début test d'intégrité ===
+2025-10-30 15:21:47,219 - INFO - CSV: 55500 lignes, 15 colonnes
+2025-10-30 15:21:47,657 - INFO - Intégrité OK : même nombre de documents.
+2025-10-30 15:21:47,660 - INFO - Connexion MongoDB fermée.
+2025-10-30 15:21:47,660 - INFO - === Fin test ===

@@ -1,44 +1,53 @@
-import pandas as pd
 from pymongo import MongoClient
+import pandas as pd
+from pathlib import Path
 import logging
 import os
 
-# Configuration du logging
-os.makedirs("logs", exist_ok=True)
+# Racine du projet = 1 niveau au-dessus de /scripts
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+LOGS_DIR = ROOT / "logs"
+CSV_FILE = DATA_DIR / "healthcare_dataset.csv"
+
+# Logging
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
-    filename="logs/import_log.log",
+    filename=LOGS_DIR / "import_log.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
 logging.info("=== Début de l'import CSV → MongoDB ===")
 
+client = None
 try:
-    # Connexion à MongoDB
+    # Connexion MongoDB
     client = MongoClient("mongodb://localhost:27017")
     db = client["DonneesMedicales"]
     collection = db["donnees_csv"]
-    logging.info("Connexion à MongoDB réussie.")
+    logging.info("Connexion MongoDB OK.")
 
-    # Lecture du CSV
-    df = pd.read_csv("healthcare_dataset.csv")
-    logging.info(f"Fichier CSV chargé : {len(df)} lignes, {len(df.columns)} colonnes.")
+    # Lecture CSV
+    df = pd.read_csv(CSV_FILE)
+    logging.info(f"CSV chargé: {CSV_FILE.name} ({len(df)} lignes, {len(df.columns)} colonnes)")
     print(df.head())
 
-    # Conversion et insertion
+    # Insertion
     data_dict = df.to_dict("records")
     if data_dict:
-        result = collection.insert_many(data_dict)
-        msg = f"{len(result.inserted_ids)} documents insérés avec succès."
+        res = collection.insert_many(data_dict)
+        msg = f"{len(res.inserted_ids)} documents insérés avec succès."
         print(msg)
         logging.info(msg)
     else:
-        logging.warning("Aucun document à insérer (fichier vide).")
+        logging.warning("Aucun document à insérer (CSV vide).")
 
 except Exception as e:
-    logging.error(f"Erreur lors de l'import : {e}")
-
+    logging.error(f"Erreur import: {e}")
+    raise
 finally:
-    client.close()
-    logging.info("Connexion MongoDB fermée.")
-    logging.info("=== Fin du processus ===\n")
+    if client:
+        client.close()
+        logging.info("Connexion MongoDB fermée.")
+    logging.info("=== Fin du processus ===")
