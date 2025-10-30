@@ -22,11 +22,12 @@ logging.info("=== Début de l'import CSV → MongoDB ===")
 
 client = None
 try:
-    # Connexion MongoDB
-    client = MongoClient("mongodb://localhost:27017")
+    # Connexion MongoDB dynamique
+    MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+    client = MongoClient(MONGO_URI)
     db = client["DonneesMedicales"]
     collection = db["donnees_csv"]
-    logging.info("Connexion MongoDB OK.")
+    logging.info(f"Connexion MongoDB OK ({MONGO_URI})")
 
     # Lecture CSV
     df = pd.read_csv(CSV_FILE)

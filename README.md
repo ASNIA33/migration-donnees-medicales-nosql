@@ -13,8 +13,10 @@
 - [Utilisation](#-utilisation)
 - [Fonctionnement du script](#-fonctionnement-du-script)
 - [Tests et validation](#-tests-et-validation)
+- [Conteneurisation Docker](#-conteneurisation-docker)
 - [Technologies utilisées](#-technologies-utilisées)
-
+- [Aide-mémoire Docker](#-aide-mémoire-docker)
+- [Licence](#-licence)
 ---
 
 ## 🎯 Vue d'ensemble
@@ -27,6 +29,7 @@ Ce projet permet de migrer automatiquement des données tabulaires depuis un fic
 - ✅ Valider la structure et la qualité des données
 - ✅ Assurer la traçabilité via un système de logging
 - ✅ Comparer les données avant et après migration
+- ✅ Rendre le tout portable via Docker et Docker Compose
 
 ---
 
@@ -38,15 +41,17 @@ projet/
 │   └── requirements.txt                    # Dépendances Python
 ├── data/
 │   └── healthcare_dataset.csv              # Fichier source de données
-├── logs/                                   # Fichiers de logs (généré automatiquement)
+├── logs/                                   # Dossier des logs (généré automatiquement)
 │   ├── import_log.log
 │   └── test_log.log
 ├── scripts/
 │   ├── script_transfert_datas.py           # Script de transfert dats vers une base MongoDB
 │   └── run.sh                              # Exécution depuis n'importe où 
 └── tests/
-    ├── test_integrite.py                   # (ex test_integrite.py renommé)
-    └── test_unit.py                        # Tests unitaires (pytest)
+│   ├── test_integrite.py                   # Vérification d'intégrité
+│   └── test_unit.py                        # Tests unitaires (pytest)
+├── Dockerfile                              # Image du conteneur Python
+└── docker-compose.yml                      # Orchestration Docker
 ```
 
 ---
@@ -59,6 +64,7 @@ Avant de commencer, assurez-vous d'avoir :
 |-----------|------------------|-------|
 | **MongoDB** | 4.0+ | Local |
 | **Python** | 3.11+ | Avec pip installé |
+| **Docker** | 20+ | Avec Docker Compose |
 | **Environnement virtuel** | - | `venv` ou `conda` recommandé |
 
 ### Vérification MongoDB
@@ -75,8 +81,8 @@ mongosh --eval "db.version()"
 ### 1. Cloner le projet
 
 ```bash
-git clone <votre-repo>
-cd migration-csv-mongodb
+git clone https://github.com/ASNIA33/migration-donnees-medicales-nosql.git
+cd migration-donnees-medicales-nosql
 ```
 
 ### 2. Créer un environnement virtuel
@@ -105,19 +111,19 @@ pip install -r requirements.txt
 
 ---
 
-## 🚀 Utilisation
+## 🚀 Utilisation(mode local)
 
 ### Étape 1 : Import du CSV vers MongoDB
 
 ```bash
-python script_transfert_datas.py
+python scripts/script_transfert_datas.py
 ```
 
 **Résultat attendu :**
 ```
    Name  Age  Gender  Blood Type  Medical Condition  ...
 0  John   45    Male          A+           Diabetes  ...
-1  Jane   32  Female          O-              Asthma  ...
+1  Jane   32  Female          O-           Asthma    ...
 ...
 
 ✓ 55500 documents insérés avec succès.
@@ -129,22 +135,22 @@ Le script effectue automatiquement :
 - L'insertion des données dans `DonneesMedicales.donnees_csv`
 - La génération de logs détaillés dans `logs/import_log.log`
 
----
+
 
 ### Étape 2 : Vérification d'intégrité
 
 ```bash
-python test_integrite.py
+python test/test_integrite.py
 ```
 
 **Ce script vérifie :**
-- ✓ Structure du CSV (colonnes, types de données)
-- ✓ Valeurs manquantes et incohérences
-- ✓ Détection de doublons
-- ✓ Comparaison du nombre de lignes CSV vs documents MongoDB
-- ✓ Cohérence des colonnes principales
+- Structure du CSV (colonnes, types de données)
+- Valeurs manquantes et incohérences
+- Détection de doublons
+- Comparaison du nombre de lignes CSV vs documents MongoDB
+- Cohérence des colonnes principales
 
-**Sortie exemple :**
+**Exemple de sortie :**
 ```
 📊 Analyse du CSV
 ├─ Lignes : 55000
@@ -160,7 +166,7 @@ python test_integrite.py
 
 ---
 
-### Étape 3 : Lancer les tests unitaires
+### Étape 3 : Tests unitaire
 
 ```bash
 pytest -v
@@ -179,35 +185,35 @@ pytest -v
 ### Architecture logique
 
 ```
-                                ┌─────────────────────┐
-                                │  healthcare.csv     │
-                                │  (Source)           │
-                                └──────────┬──────────┘
-                                           │
-                                           ▼
-                                ┌─────────────────────┐
-                                │  pandas.read_csv()  │
-                                │  Validation         │
-                                └──────────┬──────────┘
-                                           │
-                                           ▼
-                                ┌─────────────────────┐
-                                │  df.to_dict()       │
-                                │  Transformation     │
-                                └──────────┬──────────┘
-                                           │
-                                           ▼
-                                ┌─────────────────────┐
-                                │  PyMongo            │
-                                │  insert_many()      │
-                                └──────────┬──────────┘
-                                           │
-                                           ▼
-                                ┌─────────────────────┐
-                                │  MongoDB            │
-                                │  DonneesMedicales   │
-                                │  .donnees_csv       │
-                                └─────────────────────┘
+                                            ┌─────────────────────┐
+                                            │  healthcare.csv     │
+                                            │  (Source)           │
+                                            └──────────┬──────────┘
+                                                       │
+                                                       ▼
+                                            ┌─────────────────────┐
+                                            │  pandas.read_csv()  │
+                                            │  Validation         │
+                                            └──────────┬──────────┘
+                                                       │
+                                                       ▼
+                                            ┌─────────────────────┐
+                                            │  df.to_dict()       │
+                                            │  Transformation     │
+                                            └──────────┬──────────┘
+                                                       │
+                                                       ▼
+                                            ┌─────────────────────┐
+                                            │  PyMongo            │
+                                            │  insert_many()      │
+                                            └──────────┬──────────┘
+                                                       │
+                                                       ▼
+                                            ┌─────────────────────┐
+                                            │  MongoDB            │
+                                            │  DonneesMedicales   │
+                                            │  .donnees_csv       │
+                                            └─────────────────────┘
 ```
 
 ### Détails du script `script_transfert_datas.py`
@@ -235,8 +241,9 @@ pytest -v
     
 ### Système de logging
 
-Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
 
+```
+Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
 ```
 2025-10-30 14:23:01 - INFO - === Début de l'import CSV → MongoDB ===
 2025-10-30 14:23:01 - INFO - Connexion à MongoDB réussie.
@@ -248,7 +255,7 @@ Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
 
 ## ✅ Tests et validation
 
-### Tests unitaires (pytest)
+### 1. Tests unitaires (pytest)
 
 Les tests s'assurent que :
 
@@ -259,7 +266,7 @@ Les tests s'assurent que :
 | **test_required_columns** | Les colonnes essentielles sont présentes |
 | **test_data_types** | Les types de données sont cohérents |
 
-### Tests d'intégrité (test_integrite.py)
+### 2. Tests d'intégrité (test_integrite.py)
 
 Effectue une analyse complète :
 - Statistiques descriptives du CSV
@@ -269,17 +276,171 @@ Effectue une analyse complète :
 
 ---
 
-## 🛠️ Technologies utilisées
+## 🐳 Conteneurisation Docker
 
+Cette partie permet d’exécuter la migration et les tests dans un environnement Docker complet.
+
+### 📁 Architecture docker-compose
+```
+docker-compose
+├─ Service mongodb (image officielle mongo:6.0)
+│  └─ Volume persistant : mongodb_data → /data/db
+│
+└─ Service migration (Dockerfile Python)
+   ├─ Volume ./data → /app/data
+   ├─ Volume ./logs → /app/logs
+   └─ Variable d’env. MONGO_URI=mongodb://mongodb:27017
+```
+### 📄 Fichiers Docker
+
+#### 📄 Dockerfile
+
+```bash
+FROM python:3.11-slim
+WORKDIR /app
+
+COPY config/requirements.txt ./config/requirements.txt
+RUN pip install --no-cache-dir -r config/requirements.txt
+
+COPY . .
+CMD ["bash", "scripts/run.sh"]
+```
+
+#### 📄 docker-compose.yml
+```bash
+version: "3.9"
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongo", "--quiet", "mongodb://localhost:27017/test", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - mongo-net
+
+  migration:
+    build: .
+    container_name: migration-app
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - mongo-net
+    command: ["bash", "scripts/run.sh"]
+
+networks:
+  mongo-net:
+
+volumes:
+  mongodb_data:
+```
+
+### 🚀 Lancer l’environnement
+
+```bash
+docker-compose up --build
+```
+
+>Résultat attendu :
+
+```bash
+  Name  Age  Gender ...
+✓ 55500 documents insérés avec succès.
+✅ Intégrité OK
+```
+
+- Vérifier les logs
+
+```bash
+docker logs migration-app
+```
+
+- Accès MongoDB Compass
+
+```bash
+mongodb://localhost:27017
+```
+Idempotence (éviter les doublons)
+
+Deux stratégies :
+
+1️⃣ Réinitialiser la collection à chaque run
+```bash
+collection.drop()
+```
+
+2️⃣ Insérer uniquement si vide
+```bash
+if collection.estimated_document_count() == 0:
+    collection.insert_many(data_dict)
+```
+## Nettoyage
+#### Arrêter les conteneurs
+```bash
+docker-compose down
+```
+#### Tout supprimer (conteneurs + volumes)
+```bash
+docker-compose down -v
+```
+---  
+## 🧭 Aide-mémoire Docker
+
+Commandes principales
+
+```bash
+docker-compose up --build
+docker ps
+docker logs migration-app
+docker exec -it migration-app pytest -v
+docker docker exec -it mongodb mongosh
+docker-compose down
+docker-compose down -v
+
+```
+
+Variables d’environnement
+
+```bash
+environment:
+  - MONGO_URI=mongodb://mongodb:27017
+```
+
+> Valeur par défaut (hors Docker) : mongodb://localhost:27017
+
+Volumes
+- `mongodb_data`→ persistance des données MongoDB
+- `./data`→ CSV partagé
+- `./logs`→ journaux exportés
+---
+## 🛠️ Technologies utilisées
+```
+```
 | Technologie | Usage | Version |
 |-------------|-------|---------|
-| **Python** | Langage principal | 3.11+ |
-| **pandas** | Manipulation de données CSV | 2.2.3 |
+| **Python**  | Langage principal | 3.11+ |
+| **pandas**  | Manipulation de données CSV | 2.2.3 |
 | **PyMongo** | Driver MongoDB pour Python | 4.15.3 |
 | **MongoDB** | Base de données NoSQL | 4.0+ |
-| **pytest** | Framework de tests unitaires | 8.15.3 |
+| **pytest**  | Framework de tests unitaires | 8.15.3 |
 | **logging** | Traçabilité et debugging | Built-in |
-
+| **Docker Compose** | Conteneurisation | Latest |
+```
+```
 ---
 
 ## 📝 Notes importantes

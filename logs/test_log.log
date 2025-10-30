@@ -20,3 +20,25 @@
 2025-10-30 15:21:47,657 - INFO - Intégrité OK : même nombre de documents.
 2025-10-30 15:21:47,660 - INFO - Connexion MongoDB fermée.
 2025-10-30 15:21:47,660 - INFO - === Fin test ===
+2025-10-30 15:33:15,915 - INFO - === Début test d'intégrité ===
+2025-10-30 15:33:16,021 - INFO - CSV: 55500 lignes, 15 colonnes
+2025-10-30 15:33:46,327 - ERROR - Erreur test intégrité: localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6903853c7f78ebc4ce4f67da, topology_type: Unknown, servers: [<ServerDescription ('localhost', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+2025-10-30 15:33:46,330 - INFO - Connexion MongoDB fermée.
+2025-10-30 15:33:46,330 - INFO - === Fin test ===
+2025-10-30 15:40:16,071 - INFO - === Début test d'intégrité ===
+2025-10-30 15:40:16,171 - INFO - CSV: 55500 lignes, 15 colonnes
+2025-10-30 15:40:46,472 - ERROR - Erreur test intégrité: localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 690386e02c31482817fe34b8, topology_type: Unknown, servers: [<ServerDescription ('localhost', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+2025-10-30 15:40:46,475 - INFO - Connexion MongoDB fermée.
+2025-10-30 15:40:46,475 - INFO - === Fin test ===
+2025-10-30 17:15:16,426 - INFO - === Début test d'intégrité ===
+2025-10-30 17:15:17,253 - WARNING - Différences entre CSV et MongoDB.
+2025-10-30 17:15:17,254 - INFO - Connexion MongoDB fermée.
+2025-10-30 17:15:17,255 - INFO - === Fin test ===
+2025-10-30 18:36:27,958 - INFO - === Début test d'intégrité ===
+2025-10-30 18:36:29,607 - WARNING - Différences entre CSV et MongoDB.
+2025-10-30 18:36:29,612 - INFO - Connexion MongoDB fermée.
+2025-10-30 18:36:29,613 - INFO - === Fin test ===
+2025-10-30 18:43:24,013 - INFO - === Début test d'intégrité ===
+2025-10-30 18:43:24,423 - INFO - Intégrité OK : même nombre de documents.
+2025-10-30 18:43:24,424 - INFO - Connexion MongoDB fermée.
+2025-10-30 18:43:24,425 - INFO - === Fin test ===

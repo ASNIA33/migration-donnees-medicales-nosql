@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - mongo-net
+
+  migration:
+    build: .
+    container_name: migration-app
+    depends_on:
+      - mongodb
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - mongo-net
+    command: ["bash", "scripts/run.sh"]
+
+networks:
+  mongo-net:
+
+volumes:
+  mongodb_data:

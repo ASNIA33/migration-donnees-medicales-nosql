@@ -5,3 +5,33 @@
 2025-10-30 01:24:13,356 - INFO - Connexion MongoDB fermée.
 2025-10-30 01:24:13,356 - INFO - === Fin du processus ===
 
+2025-10-30 15:32:44,253 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 15:32:44,257 - INFO - Connexion MongoDB OK.
+2025-10-30 15:32:44,384 - INFO - CSV chargé: healthcare_dataset.csv (55500 lignes, 15 colonnes)
+2025-10-30 15:33:15,009 - ERROR - Erreur import: localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6903851c5a31563ac6878f0b, topology_type: Unknown, servers: [<ServerDescription ('localhost', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('localhost:27017: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+2025-10-30 15:33:15,010 - INFO - Connexion MongoDB fermée.
+2025-10-30 15:33:15,010 - INFO - === Fin du processus ===
+2025-10-30 15:40:14,667 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 15:40:14,669 - INFO - Connexion MongoDB OK (mongodb://mongodb:27017)
+2025-10-30 15:40:14,806 - INFO - CSV chargé: healthcare_dataset.csv (55500 lignes, 15 colonnes)
+2025-10-30 15:40:15,490 - INFO - 55500 documents insérés avec succès.
+2025-10-30 15:40:15,492 - INFO - Connexion MongoDB fermée.
+2025-10-30 15:40:15,492 - INFO - === Fin du processus ===
+2025-10-30 17:15:14,587 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 17:15:14,589 - INFO - Connexion MongoDB OK (mongodb://mongodb:27017)
+2025-10-30 17:15:14,724 - INFO - CSV chargé: healthcare_dataset.csv (55500 lignes, 15 colonnes)
+2025-10-30 17:15:15,886 - INFO - 55500 documents insérés avec succès.
+2025-10-30 17:15:15,887 - INFO - Connexion MongoDB fermée.
+2025-10-30 17:15:15,887 - INFO - === Fin du processus ===
+2025-10-30 18:36:26,058 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 18:36:26,060 - INFO - Connexion MongoDB OK (mongodb://mongodb:27017)
+2025-10-30 18:36:26,305 - INFO - CSV chargé: healthcare_dataset.csv (55500 lignes, 15 colonnes)
+2025-10-30 18:36:27,099 - INFO - 55500 documents insérés avec succès.
+2025-10-30 18:36:27,100 - INFO - Connexion MongoDB fermée.
+2025-10-30 18:36:27,100 - INFO - === Fin du processus ===
+2025-10-30 18:43:22,118 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 18:43:22,120 - INFO - Connexion MongoDB OK (mongodb://mongodb:27017)
+2025-10-30 18:43:22,269 - INFO - CSV chargé: healthcare_dataset.csv (55500 lignes, 15 colonnes)
+2025-10-30 18:43:23,495 - INFO - 55500 documents insérés avec succès.
+2025-10-30 18:43:23,497 - INFO - Connexion MongoDB fermée.
+2025-10-30 18:43:23,497 - INFO - === Fin du processus ===

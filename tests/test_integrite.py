@@ -1,36 +1,38 @@
-# ✅ TOUS LES IMPORTS EN HAUT
+from pathlib import Path
+import os
+import logging
 import pandas as pd
 from pymongo import MongoClient
-from pathlib import Path
-import logging
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+LOGS_DIR = ROOT / "logs"
+CSV_FILE = DATA_DIR / "healthcare_dataset.csv"
+
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+logging.basicConfig(
+    filename=LOGS_DIR / "test_log.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+# ✅ lit d'abord l’URI depuis l’environnement, par défaut localhost pour l’exécution hors Docker
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+DB_NAME = "DonneesMedicales"
+COLLECTION_NAME = "donnees_csv"
+
 
 def main():
-    ROOT = Path(__file__).resolve().parents[1]
-    DATA_DIR = ROOT / "data"
-    LOGS_DIR = ROOT / "logs"
-    CSV_FILE = DATA_DIR / "healthcare_dataset.csv"
-
-    LOGS_DIR.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(
-        filename=LOGS_DIR / "test_log.log",
-        level=logging.INFO,
-        format="%(asctime)s - %(levelname)s - %(message)s"
-    )
-
     logging.info("=== Début test d'intégrité ===")
     client = None
-
     try:
-        # --- Lecture CSV ---
         df_csv = pd.read_csv(CSV_FILE)
-        logging.info(f"CSV: {len(df_csv)} lignes, {len(df_csv.columns)} colonnes")
 
-        # --- Connexion MongoDB ---
-        client = MongoClient("mongodb://localhost:27017")
-        db = client["DonneesMedicales"]
-        collection = db["donnees_csv"]
+        # ✅ utilise l’URI dynamique (en Docker: mongodb:27017)
+        client = MongoClient(MONGO_URI)
+        db = client[DB_NAME]
+        collection = db[COLLECTION_NAME]
 
-        # --- Lecture depuis MongoDB ---
         docs = list(collection.find())
         df_mongo = pd.DataFrame(docs)
 
@@ -47,7 +49,6 @@ def main():
     except Exception as e:
         logging.error(f"Erreur test intégrité: {e}")
         raise
-
     finally:
         if client:
             client.close()
