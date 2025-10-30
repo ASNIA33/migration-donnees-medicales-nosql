@@ -1,0 +1,14 @@
+2025-10-30 01:21:31,333 - INFO - === Début du test d'intégrité ===
+2025-10-30 01:21:31,432 - INFO - CSV chargé (55500 lignes, 15 colonnes).
+2025-10-30 01:21:31,439 - INFO - MongoDB chargé (0 documents).
+2025-10-30 01:21:31,439 - WARNING - Différences entre CSV et MongoDB.
+2025-10-30 01:21:31,441 - INFO - Connexion MongoDB fermée.
+2025-10-30 01:21:31,441 - INFO - === Fin du test ===
+
+2025-10-30 01:24:42,838 - INFO - === Début du test d'intégrité ===
+2025-10-30 01:24:42,933 - INFO - CSV chargé (55500 lignes, 15 colonnes).
+2025-10-30 01:24:43,201 - INFO - MongoDB chargé (55500 documents).
+2025-10-30 01:24:43,201 - INFO - Intégrité OK : même nombre de documents.
+2025-10-30 01:24:43,201 - INFO - Connexion MongoDB fermée.
+2025-10-30 01:24:43,201 - INFO - === Fin du test ===
+

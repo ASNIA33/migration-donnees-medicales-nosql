@@ -1,0 +1,7 @@
+2025-10-30 01:24:12,666 - INFO - === Début de l'import CSV → MongoDB ===
+2025-10-30 01:24:12,667 - INFO - Connexion à MongoDB réussie.
+2025-10-30 01:24:12,763 - INFO - Fichier CSV chargé : 55500 lignes, 15 colonnes.
+2025-10-30 01:24:13,355 - INFO - 55500 documents insérés avec succès.
+2025-10-30 01:24:13,356 - INFO - Connexion MongoDB fermée.
+2025-10-30 01:24:13,356 - INFO - === Fin du processus ===
+
