@@ -1,6 +1,6 @@
 # 🏥 Migration de données CSV vers MongoDB
 
-> Automatisation de l'import de données médicales depuis un fichier CSV vers une base de données MongoDB avec vérification d'intégrité et journalisation.
+> Automatisation de l'import de données médicales depuis un fichier CSV vers une base de données MongoDB avec vérification d'intégrité, journalisation et conteneurisation complète sous Docker.
 
 ---
 
@@ -8,13 +8,14 @@
 
 - [Vue d'ensemble](#-vue-densemble)
 - [Architecture du projet](#-architecture-du-projet)
-- [Prérequis](#-prérequis)
+- [Schéma des donées](#schéma-des-donées)
+- [Prérequis](#️-prérequis)
 - [Installation](#-installation)
-- [Utilisation](#-utilisation)
+- [Utilisation](#-utilisationmode-local)
 - [Fonctionnement du script](#-fonctionnement-du-script)
-- [Tests et validation](#-tests-et-validation)
+- [Tests et validation](#étape-2--tests-et-validation)
 - [Conteneurisation Docker](#-conteneurisation-docker)
-- [Technologies utilisées](#-technologies-utilisées)
+- [Technologies utilisées](#️-technologies-utilisées)
 - [Aide-mémoire Docker](#-aide-mémoire-docker)
 - [Licence](#-licence)
 ---
@@ -38,20 +39,23 @@ Ce projet permet de migrer automatiquement des données tabulaires depuis un fic
 projet/
 ├── README.md
 ├── config/
-│   └── requirements.txt                    # Dépendances Python
+│   └── requirements.txt            # Dépendances
 ├── data/
-│   └── healthcare_dataset.csv              # Fichier source de données
-├── logs/                                   # Dossier des logs (généré automatiquement)
+│   └── healthcare_dataset.csv
+├── docker/
+│   └── mongo-init.sh                # Script d’initialisation des rôles Mongo
+├── logs/                            # Dossier des logs (généré automatiquement)
 │   ├── import_log.log
 │   └── test_log.log
 ├── scripts/
-│   ├── script_transfert_datas.py           # Script de transfert dats vers une base MongoDB
-│   └── run.sh                              # Exécution depuis n'importe où 
-└── tests/
-│   ├── test_integrite.py                   # Vérification d'intégrité
-│   └── test_unit.py                        # Tests unitaires (pytest)
-├── Dockerfile                              # Image du conteneur Python
-└── docker-compose.yml                      # Orchestration Docker
+│   ├── script_transfert_datas.py.   # Script de transfert dats vers une base MongoDB
+│   └── run.sh                       # Exécution depuis n'importe où 
+├── tests/
+│   ├── test_integrite.py            # Vérification d'intégrité
+│   └── test_unit.py                 # Tests unitaires (pytest)
+├── .env.example                     # Variables d'environnement(modèle)
+├── Dockerfile                       # Image du conteneur Python
+└── docker-compose.yml               # Orchestration Docker
 ```
 
 ---
@@ -65,6 +69,7 @@ Avant de commencer, assurez-vous d'avoir :
 | **MongoDB** | 4.0+ | Local |
 | **Python** | 3.11+ | Avec pip installé |
 | **Docker** | 20+ | Avec Docker Compose |
+| **Git** | 2.30+ | Gestion de version |
 | **Environnement virtuel** | - | `venv` ou `conda` recommandé |
 
 ### Vérification MongoDB
@@ -85,7 +90,7 @@ git clone https://github.com/ASNIA33/migration-donnees-medicales-nosql.git
 cd migration-donnees-medicales-nosql
 ```
 
-### 2. Créer un environnement virtuel
+### 2. Créer un environnement virtuel (optionnel, si hors Docker)
 
 ```bash
 # Avec venv
@@ -101,7 +106,7 @@ conda activate migration
 ### 3. Installer les dépendances
 
 ```bash
-pip install -r requirements.txt
+pip install -r config/requirements.txt
 ```
 
 **Dépendances principales :**
@@ -121,62 +126,49 @@ python scripts/script_transfert_datas.py
 
 **Résultat attendu :**
 ```
-   Name  Age  Gender  Blood Type  Medical Condition  ...
-0  John   45    Male          A+           Diabetes  ...
-1  Jane   32  Female          O-           Asthma    ...
-...
-
+=== Contrôles d'intégrité (CSV) ===
+Lignes : 55500
+Colonnes : 15
+Doublons : 0
+Valeurs manquantes : NON
 ✓ 55500 documents insérés avec succès.
+CRUD: CRUD OK
+Comparaison CSV vs MongoDB: 55500 vs 55500 (match=True)
 ```
 
-Le script effectue automatiquement :
-- La connexion à MongoDB (`localhost:27017`)
-- La lecture du fichier CSV
-- L'insertion des données dans `DonneesMedicales.donnees_csv`
-- La génération de logs détaillés dans `logs/import_log.log`
+→ Le script effectue automatiquement :
+>- Lecture du fichier CSV via pandas
+>- Vérification de l’intégrité (doublons, valeurs nulles, colonnes)
+>- Connexion à MongoDB (URI configurable)
+>- L'insertion des données dans la collection cible `DonneesMedicales.donnees_csv`
+>- Tests CRUD automatiques pour vérifier la base
+>- La génération de logs détaillés dans `logs/import_log.log`
 
 
 
-### Étape 2 : Vérification d'intégrité
+### Étape 2 : Tests et validation
+#### Tests unitaires (pytest)
 
 ```bash
-python test/test_integrite.py
+python pytest -v
 ```
 
-**Ce script vérifie :**
-- Structure du CSV (colonnes, types de données)
-- Valeurs manquantes et incohérences
-- Détection de doublons
-- Comparaison du nombre de lignes CSV vs documents MongoDB
-- Cohérence des colonnes principales
+→ Ce script vérifie :
+>- Existence de la collection
+>- Nombre de documents cohérent
+>- Détection de doublons
+>- Fonction `basic_integrity_checks()` contrôles simples côté CSV (lignes, colonnes, nulls, doublons, dtypes).
 
-**Exemple de sortie :**
-```
-📊 Analyse du CSV
-├─ Lignes : 55000
-├─ Colonnes : 15
-├─ Doublons : 0
-└─ Valeurs manquantes : 2
-
-🔍 Comparaison CSV ↔ MongoDB
-├─ CSV : 55000 lignes
-├─ MongoDB : 55000 documents
-└─ ✅ Intégrité validée
-```
-
----
-
-### Étape 3 : Tests unitaire
+#### Test d’intégrité complet
 
 ```bash
-pytest -v
+python tests/test_integrite.py
 ```
 
-**Tests automatisés :**
-- Existence de la collection dans MongoDB
-- Nombre de documents = nombre de lignes CSV
-- Présence des colonnes obligatoires
-- Validation des types de données
+→ Ce script compare :
+>- CSV vs MongoDB (taille, cohérence)
+>- Valeurs manquantes
+>- Doublons et types de données
 
 ---
 
@@ -215,65 +207,84 @@ pytest -v
                                             │  .donnees_csv       │
                                             └─────────────────────┘
 ```
+### Schéma des donées
+```
 
-### Détails du script `script_transfert_datas.py`
-
-```python
-# 1. Configuration du logging
-# Crée automatiquement le dossier logs/ et configure les traces
-
-# 2. Connexion MongoDB
-    client = MongoClient("mongodb://localhost:27017")
-    db = client["DonneesMedicales"]
-    collection = db["donnees_csv"]
-
-# 3. Lecture du CSV
-    df = pd.read_csv("healthcare_dataset.csv")
-
-# 4. Transformation
-    data_dict = df.to_dict("records")
-
-# 5. Insertion MongoDB
-    collection.insert_many(data_dict)
-
-# 6. Gestion des erreurs et fermeture
-    client.close()
-    
-### Système de logging
-
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "Admission Type",
+      "Age",
+      "Billing Amount",
+      "Blood Type",
+      "Date of Admission",
+      "Discharge Date",
+      "Doctor",
+      "Gender",
+      "Hospital",
+      "Insurance Provider",
+      "Medical Condition",
+      "Medication",
+      "Name",
+      "Room Number",
+      "Test Results"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "Admission Type": {
+        "bsonType": "string"
+      },
+      "Age": {
+        "bsonType": "int"
+      },
+      "Billing Amount": {
+        "bsonType": "double"
+      },
+      "Blood Type": {
+        "bsonType": "string"
+      },
+      "Date of Admission": {
+        "bsonType": "string"
+      },
+      "Discharge Date": {
+        "bsonType": "string"
+      },
+      "Doctor": {
+        "bsonType": "string"
+      },
+      "Gender": {
+        "bsonType": "string"
+      },
+      "Hospital": {
+        "bsonType": "string"
+      },
+      "Insurance Provider": {
+        "bsonType": "string"
+      },
+      "Medical Condition": {
+        "bsonType": "string"
+      },
+      "Medication": {
+        "bsonType": "string"
+      },
+      "Name": {
+        "bsonType": "string"
+      },
+      "Room Number": {
+        "bsonType": "int"
+      },
+      "Test Results": {
+        "bsonType": "string"
+      }
+    }
+  }
+}
 
 ```
-Les logs sont enregistrés dans `logs/import_log.log` avec horodatage :
-```
-2025-10-30 14:23:01 - INFO - === Début de l'import CSV → MongoDB ===
-2025-10-30 14:23:01 - INFO - Connexion à MongoDB réussie.
-2025-10-30 14:23:02 - INFO - Fichier CSV chargé : 1000 lignes, 15 colonnes.
-2025-10-30 14:23:03 - INFO - 1000 documents insérés avec succès.
-2025-10-30 14:23:03 - INFO - Connexion MongoDB fermée.
-```
----
-
-## ✅ Tests et validation
-
-### 1. Tests unitaires (pytest)
-
-Les tests s'assurent que :
-
-| Test | Description |
-|------|-------------|
-| **test_collection_exists** | La collection `donnees_csv` existe dans MongoDB |
-| **test_document_count** | Nombre de documents = nombre de lignes CSV |
-| **test_required_columns** | Les colonnes essentielles sont présentes |
-| **test_data_types** | Les types de données sont cohérents |
-
-### 2. Tests d'intégrité (test_integrite.py)
-
-Effectue une analyse complète :
-- Statistiques descriptives du CSV
-- Détection d'anomalies (valeurs nulles, doublons)
-- Comparaison structurelle CSV ↔ MongoDB
-- Validation de la cohérence des données
-
 ---
 
 ## 🐳 Conteneurisation Docker
@@ -291,141 +302,129 @@ docker-compose
    ├─ Volume ./logs → /app/logs
    └─ Variable d’env. MONGO_URI=mongodb://mongodb:27017
 ```
-### 📄 Fichiers Docker
-
-#### 📄 Dockerfile
-
-```bash
-FROM python:3.11-slim
-WORKDIR /app
-
-COPY config/requirements.txt ./config/requirements.txt
-RUN pip install --no-cache-dir -r config/requirements.txt
-
-COPY . .
-CMD ["bash", "scripts/run.sh"]
-```
-
-#### 📄 docker-compose.yml
-```bash
-version: "3.9"
-
-services:
-  mongodb:
-    image: mongo:6.0
-    container_name: mongodb
-    restart: always
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongo", "--quiet", "mongodb://localhost:27017/test", "--eval", "db.runCommand({ ping: 1 })"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    networks:
-      - mongo-net
-
-  migration:
-    build: .
-    container_name: migration-app
-    depends_on:
-      mongodb:
-        condition: service_healthy
-    environment:
-      - MONGO_URI=mongodb://mongodb:27017
-    volumes:
-      - ./data:/app/data
-      - ./logs:/app/logs
-    networks:
-      - mongo-net
-    command: ["bash", "scripts/run.sh"]
-
-networks:
-  mongo-net:
-
-volumes:
-  mongodb_data:
-```
 
 ### 🚀 Lancer l’environnement
 
 ```bash
 docker-compose up --build
 ```
+> `mongodb` : instance MongoDB 6.0 avec authentification
 
->Résultat attendu :
+> `migration-app` : conteneur Python exécutant la migration et les tests
+
+**Résultat attendu :**
 
 ```bash
   Name  Age  Gender ...
 ✓ 55500 documents insérés avec succès.
 ✅ Intégrité OK
+...
 ```
 
-- Vérifier les logs
+### 📃 Vérification des logs
 
 ```bash
 docker logs migration-app
 ```
 
-- Accès MongoDB Compass
+### 💻 Accès MongoDB Compass
 
 ```bash
-mongodb://localhost:27017
-```
-Idempotence (éviter les doublons)
-
-Deux stratégies :
-
-1️⃣ Réinitialiser la collection à chaque run
-```bash
-collection.drop()
+mongodb://app_rw:app_rw_pwd@localhost:27017/DonneesMedicales?authSource=DonneesMedicales
 ```
 
-2️⃣ Insérer uniquement si vide
+### 🧑🏾‍💻 Gestion des utilisateurs et rôles MongoDB
+
+**Initialisation automatique**
+
+Lors du premier démarrage (`docker-compose up -d`), le script `docker/mongo-init.sh` :
+
+- Crée un **utilisateur root admin** (variable `.env`)
+- Crée deux utilisateurs applicatifs :
+  - `app_rw` → rôle `readWrite` sur `DonneesMedicales`
+  - `app_ro` → rôle `read` sur `DonneesMedicales`
+
+**Exemple `.env`**
+
 ```bash
-if collection.estimated_document_count() == 0:
-    collection.insert_many(data_dict)
+# Mongo Root (admin)
+MONGO_INITDB_ROOT_USERNAME=admin
+MONGO_INITDB_ROOT_PASSWORD=adminpwd
+
+# DB applicative
+APP_DB=DonneesMedicales
+APP_COLLECTION=donnees_csv
+
+# Utilisateurs applicatifs
+APP_RW_USER=app_rw
+APP_RW_PWD=app_rw_pwd
+APP_RO_USER=app_ro
+APP_RO_PWD=app_ro_pwd
+
+# URI d’application
+MONGO_URI=mongodb://app_rw:app_rw_pwd@mongodb:27017/DonneesMedicales?authSource=DonneesMedicales
 ```
-## Nettoyage
-#### Arrêter les conteneurs
+
+### 🕵️ Vérifier les utilisateurs et rôles
+
+Depuis l’hôte (après désactivation du Mongo local) :
+
 ```bash
-docker-compose down
+# Liste des utilisateurs
+mongosh "mongodb://admin:adminpwd@localhost:27017/admin?authSource=admin" \
+  --eval "db.getSiblingDB('DonneesMedicales').getUsers()"
+
+# Test de connexion avec app_rw
+mongosh "mongodb://app_rw:app_rw_pwd@localhost:27017/DonneesMedicales?authSource=DonneesMedicales" \
+  --eval "db.runCommand({ ping: 1 })"
 ```
-#### Tout supprimer (conteneurs + volumes)
+
+**Résultat attendu :**
+
 ```bash
-docker-compose down -v
+{ ok: 1 }
 ```
----  
+**Vérifiacation du port:**
+```bash
+lsof -i :27017
+
+> Seul com.docker.backend doit écouter sur le port 27017 pour éviter tout conflit avec le conteneur.
+```
+
+
+
 ## 🧭 Aide-mémoire Docker
 
-Commandes principales
+**Commandes principales**
 
 ```bash
-docker-compose up --build
-docker ps
-docker logs migration-app
+docker-compose up --build      # Lancer le projet
+docker ps                      # Voir les conteneurs
+docker logs migration-app      # Logs du script Python
+docker exec -it mongodb mongosh
 docker exec -it migration-app pytest -v
-docker docker exec -it mongodb mongosh
-docker-compose down
-docker-compose down -v
-
+docker-compose down            # Stopper
+docker-compose down -v         # Stopper + supprimer volumes
 ```
 
-Variables d’environnement
-
+**Vérifications MongoDB**
 ```bash
-environment:
-  - MONGO_URI=mongodb://mongodb:27017
+docker exec -it mongodb mongosh \
+  "mongodb://admin:adminpwd@localhost:27017/admin?authSource=admin" \
+  --eval "db.getSiblingDB('DonneesMedicales').getUsers()"
 ```
 
-> Valeur par défaut (hors Docker) : mongodb://localhost:27017
-
-Volumes
-- `mongodb_data`→ persistance des données MongoDB
-- `./data`→ CSV partagé
-- `./logs`→ journaux exportés
+**Réinitialisation complète**
+```bash
+docker-compose down -v && docker-compose up --build
+```
+---
+### 🚦Rappel : Volumes
+```
+- mongodb_data→ persistance des données MongoDB
+- ./data→ CSV partagé
+- ./logs→ journaux exportés
+```
 ---
 ## 🛠️ Technologies utilisées
 ```
@@ -435,10 +434,10 @@ Volumes
 | **Python**  | Langage principal | 3.11+ |
 | **pandas**  | Manipulation de données CSV | 2.2.3 |
 | **PyMongo** | Driver MongoDB pour Python | 4.15.3 |
-| **MongoDB** | Base de données NoSQL | 4.0+ |
+| **MongoDB** | Base de données NoSQL | 8.0+ |
 | **pytest**  | Framework de tests unitaires | 8.15.3 |
 | **logging** | Traçabilité et debugging | Built-in |
-| **Docker Compose** | Conteneurisation | Latest |
+| **Docker Compose** | Orchestration | Latest |
 ```
 ```
 ---
@@ -448,12 +447,13 @@ Volumes
 - **Duplication** : Le script n'efface pas les données existantes. Exécutez `db.donnees_csv.drop()` dans MongoDB avant de réimporter pour éviter les doublons.
 - **Performance** : Pour des fichiers volumineux (>100K lignes), envisagez un import par lots avec `insert_many()` en chunks.
 - **Sécurité** : En production, utilisez des variables d'environnement pour les credentials MongoDB.
+- Volumes : les données Mongo persistent via `mongodb_data`.
 
 ---
 
 ## 📄 Licence
 
-Ce projet rentre dans le cadre de ma formation Data Engineer chez Openclassrooms.
+Ce projet rentre dans le cadre de ma formation Data Engineer chez Openclassrooms et reste libre d’utilisation à des fins éducatives.
 
 ---
 
