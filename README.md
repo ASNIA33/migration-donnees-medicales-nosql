@@ -370,6 +370,10 @@ MONGO_URI=mongodb://app_rw:app_rw_pwd@mongodb:27017/DonneesMedicales?authSource=
 Depuis l’hôte (après désactivation du Mongo local) :
 
 ```bash
+#Test connexion avec admin
+mongosh "mongodb://admin:adminpwd@localhost:27017/admin?authSource=admin" \
+  --eval "db.adminCommand('listDatabases')"
+
 # Liste des utilisateurs
 mongosh "mongodb://admin:adminpwd@localhost:27017/admin?authSource=admin" \
   --eval "db.getSiblingDB('DonneesMedicales').getUsers()"

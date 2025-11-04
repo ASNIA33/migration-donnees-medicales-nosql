@@ -7,21 +7,20 @@ services:
     restart: always
     ports:
       - "27017:27017"
-    env_file:
-      - .env
     environment:
-      # Utilisés par l'image officielle pour créer l'admin root
+      # Variables pour l'admin root (créé automatiquement par l'image officielle)
       - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
       - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
+      # Variables pour le script d'init (utilisateurs applicatifs)
+      - APP_DB=${APP_DB}
+      - APP_RW_USER=${APP_RW_USER}
+      - APP_RW_PWD=${APP_RW_PWD}
+      - APP_RO_USER=${APP_RO_USER}
+      - APP_RO_PWD=${APP_RO_PWD}
     volumes:
       - mongodb_data:/data/db
-      # 👇 exécute automatiquement ton script d'init (création des users app)
+      # Montage du script d'initialisation
       - ./docker/mongo-init.sh:/docker-entrypoint-initdb.d/mongo-init.sh:ro
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "mongodb://localhost:27017/admin", "--eval", "db.runCommand({ ping: 1 })"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
     networks:
       - mongo-net
 
@@ -29,16 +28,9 @@ services:
     build: .
     container_name: migration-app
     depends_on:
-      mongodb:
-        condition: service_healthy   # ✅ attend que MongoDB soit prêt
-    env_file:
-      - .env
+      - mongodb
     environment:
-      # URI utilisée par l'app (avec user readWrite dans la DB applicative)
       - MONGO_URI=${MONGO_URI}
-      - APP_DB=${APP_DB}
-      - APP_COLLECTION=${APP_COLLECTION}
-      - MIGRATION_MODE=${MIGRATION_MODE}
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
