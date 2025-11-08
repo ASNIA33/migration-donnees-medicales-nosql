@@ -177,35 +177,35 @@ python tests/test_integrite.py
 ### Architecture logique
 
 ```
-                                            ┌─────────────────────┐
-                                            │  healthcare.csv     │
-                                            │  (Source)           │
-                                            └──────────┬──────────┘
-                                                       │
-                                                       ▼
-                                            ┌─────────────────────┐
-                                            │  pandas.read_csv()  │
-                                            │  Validation         │
-                                            └──────────┬──────────┘
-                                                       │
-                                                       ▼
-                                            ┌─────────────────────┐
-                                            │  df.to_dict()       │
-                                            │  Transformation     │
-                                            └──────────┬──────────┘
-                                                       │
-                                                       ▼
-                                            ┌─────────────────────┐
-                                            │  PyMongo            │
-                                            │  insert_many()      │
-                                            └──────────┬──────────┘
-                                                       │
-                                                       ▼
-                                            ┌─────────────────────┐
-                                            │  MongoDB            │
-                                            │  DonneesMedicales   │
-                                            │  .donnees_csv       │
-                                            └─────────────────────┘
+                                              ┌─────────────────────┐
+                                              │  healthcare.csv     │
+                                              │  (Source)           │
+                                              └──────────┬──────────┘
+                                                         │
+                                                         ▼
+                                              ┌─────────────────────┐
+                                              │  pandas.read_csv()  │
+                                              │  Validation         │
+                                              └──────────┬──────────┘
+                                                         │
+                                                         ▼
+                                              ┌─────────────────────┐
+                                              │  df.to_dict()       │
+                                              │  Transformation     │
+                                              └──────────┬──────────┘
+                                                         │
+                                                         ▼
+                                              ┌─────────────────────┐
+                                              │  PyMongo            │
+                                              │  insert_many()      │
+                                              └──────────┬──────────┘
+                                                         │
+                                                         ▼
+                                              ┌─────────────────────┐
+                                              │  MongoDB            │
+                                              │  DonneesMedicales   │
+                                              │  .donnees_csv       │
+                                              └─────────────────────┘
 ```
 ### Schéma des donées
 ```
@@ -303,7 +303,25 @@ docker-compose
    └─ Variable d’env. MONGO_URI=mongodb://mongodb:27017
 ```
 
-### 🚀 Lancer l’environnement
+### 🚀 Lancement de l’environnement et gestion des utilisateurs et rôles MongoDB
+
+**1- Création du fichier de configuration**
+
+```bash
+# Copier le fichier exemple
+cp .env.example .env
+```
+
+**2- Configuration des variables d'environnement**
+Ouvrir le fichier `.env` et modifier les mots de passe :
+```bash
+nano .env
+# ou
+code .env
+```
+> ⚠️ IMPORTANT : Remplacez tous les changeme_* par des mots de passe sécurisés !
+
+**3- Lancement du projet**
 
 ```bash
 docker-compose up --build
@@ -312,7 +330,9 @@ docker-compose up --build
 
 > `migration-app` : conteneur Python exécutant la migration et les tests
 
-**Résultat attendu :**
+Attendre environ 10-15 secondes que MongoDB s'initialise complètement.
+
+Résultat attendu :
 
 ```bash
   Name  Age  Gender ...
@@ -320,21 +340,6 @@ docker-compose up --build
 ✅ Intégrité OK
 ...
 ```
-
-### 📃 Vérification des logs
-
-```bash
-docker logs migration-app
-```
-
-### 💻 Accès MongoDB Compass
-
-```bash
-mongodb://app_rw:app_rw_pwd@localhost:27017/DonneesMedicales?authSource=DonneesMedicales
-```
-
-### 🧑🏾‍💻 Gestion des utilisateurs et rôles MongoDB
-
 **Initialisation automatique**
 
 Lors du premier démarrage (`docker-compose up -d`), le script `docker/mongo-init.sh` :
@@ -349,7 +354,7 @@ Lors du premier démarrage (`docker-compose up -d`), le script `docker/mongo-ini
 ```bash
 # Mongo Root (admin)
 MONGO_INITDB_ROOT_USERNAME=admin
-MONGO_INITDB_ROOT_PASSWORD=adminpwd
+MONGO_INITDB_ROOT_PASSWORD=VotreMdpSecurise123!
 
 # DB applicative
 APP_DB=DonneesMedicales
@@ -361,8 +366,15 @@ APP_RW_PWD=app_rw_pwd
 APP_RO_USER=app_ro
 APP_RO_PWD=app_ro_pwd
 
-# URI d’application
+# Connexion de l'application (utilise le user readWrite)
+# Hostname "mongodb" = nom de service Docker
 MONGO_URI=mongodb://app_rw:app_rw_pwd@mongodb:27017/DonneesMedicales?authSource=DonneesMedicales
+```
+
+**4- Vérification des logs**
+
+```bash
+docker logs migration-app
 ```
 
 ### 🕵️ Vérifier les utilisateurs et rôles
@@ -395,27 +407,34 @@ lsof -i :27017
 > Seul com.docker.backend doit écouter sur le port 27017 pour éviter tout conflit avec le conteneur.
 ```
 
+### 🧪 Tests
 
+**Tests automatiques**
+
+Les tests s'exécutent automatiquement après la migration via le conteneur `migration-app`.
+
+**Tests manuelles**
+```bash
+# Exécuter les tests unitaires
+docker exec -it migration-app python tests/test_unit.py
+
+# Exécuter les tests d'intégrité
+docker exec -it migration-app python tests/test_integrite.py
+```
 
 ## 🧭 Aide-mémoire Docker
 
 **Commandes principales**
 
 ```bash
-docker-compose up --build      # Lancer le projet
-docker ps                      # Voir les conteneurs
-docker logs migration-app      # Logs du script Python
+docker-compose up --build                 # Démarrer les services
+docker ps                                 # Vérifier l'état des conteneurs
+docker logs migration-app                 # Voir les logs de la migration
+docker-compose restart migration.         # Relancer la migration manuellement
 docker exec -it mongodb mongosh
 docker exec -it migration-app pytest -v
-docker-compose down            # Stopper
-docker-compose down -v         # Stopper + supprimer volumes
-```
-
-**Vérifications MongoDB**
-```bash
-docker exec -it mongodb mongosh \
-  "mongodb://admin:adminpwd@localhost:27017/admin?authSource=admin" \
-  --eval "db.getSiblingDB('DonneesMedicales').getUsers()"
+docker-compose down                       # Arrêter les conteneurs
+docker-compose down -v                    # Arrêter et supprimer les volumes (⚠️ supprime les données)
 ```
 
 **Réinitialisation complète**
@@ -452,6 +471,15 @@ docker-compose down -v && docker-compose up --build
 - **Performance** : Pour des fichiers volumineux (>100K lignes), envisagez un import par lots avec `insert_many()` en chunks.
 - **Sécurité** : En production, utilisez des variables d'environnement pour les credentials MongoDB.
 - Volumes : les données Mongo persistent via `mongodb_data`.
+
+---
+
+## 📚 Ressources
+
+- [Documentation MongoDB](https://www.mongodb.com/docs/)
+- [MongoDB Authentication](https://www.mongodb.com/docs/manual/core/authentication/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [PyMongo](https://pymongo.readthedocs.io/en/stable/)
 
 ---
 
